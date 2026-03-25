@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catan Hand Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       SETUP SCREEN
+  ════════════════════════════════════════════ -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <div class="setup-logo">&#9732;</div>
+      <h1>Catan<br/>Hand Tracker</h1>
+      <div class="setup-field">
+        <label for="player-name">Your Name</label>
+        <input id="player-name" type="text" placeholder="Enter your name" maxlength="20" autocomplete="off" />
+      </div>
+      <div class="setup-field">
+        <label>Your Color</label>
+        <div id="color-picker">
+          <button class="color-swatch" data-color="red"    style="background:#D32F2F"></button>
+          <button class="color-swatch" data-color="blue"   style="background:#1565C0"></button>
+          <button class="color-swatch" data-color="white"  style="background:#F0E6D0; border:2px solid #888"></button>
+          <button class="color-swatch" data-color="orange" style="background:#E65100"></button>
+          <button class="color-swatch" data-color="green"  style="background:#2E7D32"></button>
+          <button class="color-swatch" data-color="brown"  style="background:#5D4037"></button>
+        </div>
+      </div>
+      <button id="start-game-btn" class="btn-primary">Start Game</button>
+      <button id="resume-game-btn" class="btn-secondary" hidden>Resume Game</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       GAME SCREEN
+  ════════════════════════════════════════════ -->
+  <div id="game-screen" hidden>
+
+    <!-- TOP BAR -->
+    <header id="top-bar">
+      <div id="player-badge">
+        <span id="player-dot" class="player-dot"></span>
+        <span id="player-name-display"></span>
+      </div>
+      <div id="header-right">
+        <span id="vp-display" class="vp-badge">VP: 0</span>
+        <button id="toggle-hand-btn" class="icon-btn" title="Hide/Show Hand">&#128065;</button>
+        <button id="settings-btn" class="icon-btn" title="Settings">&#9881;</button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT (scrollable) -->
+    <main id="main-content">
+
+      <!-- ── RESOURCES ── -->
+      <section class="panel" id="resources-panel">
+        <div class="panel-header" data-toggle="resources-body">
+          <span class="panel-title">Resources</span>
+          <span id="total-cards-badge" class="count-badge">0 cards</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="resources-body">
+          <div class="resource-row" data-resource="brick">
+            <span class="res-icon">&#129521;</span>
+            <span class="res-name">Brick</span>
+            <button class="btn-res-minus" data-resource="brick">&#8722;</button>
+            <span class="res-count" id="count-brick">0</span>
+            <button class="btn-res-plus" data-resource="brick">&#43;</button>
+          </div>
+          <div class="resource-row" data-resource="lumber">
+            <span class="res-icon">🪵</span>
+            <span class="res-name">Lumber</span>
+            <button class="btn-res-minus" data-resource="lumber">&#8722;</button>
+            <span class="res-count" id="count-lumber">0</span>
+            <button class="btn-res-plus" data-resource="lumber">&#43;</button>
+          </div>
+          <div class="resource-row" data-resource="ore">
+            <span class="res-icon">🪨</span>
+            <span class="res-name">Ore</span>
+            <button class="btn-res-minus" data-resource="ore">&#8722;</button>
+            <span class="res-count" id="count-ore">0</span>
+            <button class="btn-res-plus" data-resource="ore">&#43;</button>
+          </div>
+          <div class="resource-row" data-resource="grain">
+            <span class="res-icon">🌾</span>
+            <span class="res-name">Grain</span>
+            <button class="btn-res-minus" data-resource="grain">&#8722;</button>
+            <span class="res-count" id="count-grain">0</span>
+            <button class="btn-res-plus" data-resource="grain">&#43;</button>
+          </div>
+          <div class="resource-row" data-resource="wool">
+            <span class="res-icon">🐑</span>
+            <span class="res-name">Wool</span>
+            <button class="btn-res-minus" data-resource="wool">&#8722;</button>
+            <span class="res-count" id="count-wool">0</span>
+            <button class="btn-res-plus" data-resource="wool">&#43;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DICE ── -->
+      <section class="panel" id="dice-panel">
+        <div class="panel-header" data-toggle="dice-body">
+          <span class="panel-title">Dice</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="dice-body">
+          <div id="dice-display">
+            <div class="die" id="die1">?</div>
+            <div class="die" id="die2">?</div>
+          </div>
+          <div id="dice-result"></div>
+          <div id="dice-actions">
+            <button id="roll-dice-btn" class="btn-primary">&#127922; Roll Dice</button>
+            <button id="robber-btn" class="btn-danger">&#128165; Robber</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── BUILD ── -->
+      <section class="panel" id="build-panel">
+        <div class="panel-header" data-toggle="build-body">
+          <span class="panel-title">Build</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="build-body">
+          <div class="buy-grid">
+            <button class="buy-btn" data-item="road">
+              <span class="buy-icon">&#128739;</span>
+              <span class="buy-name">Road</span>
+              <span class="buy-cost">1&#129521; 1🪵</span>
+            </button>
+            <button class="buy-btn" data-item="settlement">
+              <span class="buy-icon">&#127968;</span>
+              <span class="buy-name">Settlement</span>
+              <span class="buy-cost">1&#129521; 1🪵 1🐑 1🌾</span>
+            </button>
+            <button class="buy-btn" data-item="city">
+              <span class="buy-icon">🏣</span>
+              <span class="buy-name">City</span>
+              <span class="buy-cost">2🌾 3🪨</span>
+            </button>
+            <button class="buy-btn" data-item="devCard">
+              <span class="buy-icon">&#127183;</span>
+              <span class="buy-name">Dev Card</span>
+              <span class="buy-cost">1🪨 1🌾 1🐑</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── TRADE ── -->
+      <section class="panel" id="trade-panel">
+        <div class="panel-header" data-toggle="trade-body">
+          <span class="panel-title">Trade</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="trade-body">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="bank">Bank</button>
+            <button class="tab-btn" data-tab="player">Player</button>
+            <button class="tab-btn" data-tab="harbors">Harbors</button>
+          </div>
+
+          <!-- Bank Trade -->
+          <div id="tab-bank" class="tab-content active">
+            <div class="trade-row">
+              <div class="trade-side">
+                <label>Give</label>
+                <select id="bank-give" class="res-select">
+                  <option value="brick">&#129521; Brick</option>
+                  <option value="lumber">🪵 Lumber</option>
+                  <option value="ore">🪨 Ore</option>
+                  <option value="grain">🌾 Grain</option>
+                  <option value="wool">🐑 Wool</option>
+                </select>
+                <span id="bank-ratio" class="ratio-badge">4:1</span>
+              </div>
+              <div class="trade-arrow">&#8594;</div>
+              <div class="trade-side">
+                <label>Receive</label>
+                <select id="bank-receive" class="res-select">
+                  <option value="brick">&#129521; Brick</option>
+                  <option value="lumber">🪵 Lumber</option>
+                  <option value="ore">🪨 Ore</option>
+                  <option value="grain">🌾 Grain</option>
+                  <option value="wool">🐑 Wool</option>
+                </select>
+              </div>
+            </div>
+            <button id="bank-trade-btn" class="btn-primary">Trade</button>
+          </div>
+
+          <!-- Player Trade -->
+          <div id="tab-player" class="tab-content" hidden>
+            <div class="trade-row">
+              <div class="trade-side">
+                <label>Give</label>
+                <select id="player-give-res" class="res-select">
+                  <option value="brick">&#129521; Brick</option>
+                  <option value="lumber">🪵 Lumber</option>
+                  <option value="ore">🪨 Ore</option>
+                  <option value="grain">🌾 Grain</option>
+                  <option value="wool">🐑 Wool</option>
+                </select>
+                <div class="count-control">
+                  <button class="btn-sm-minus" data-target="player-give-amt">&#8722;</button>
+                  <span id="player-give-amt" class="trade-amt">1</span>
+                  <button class="btn-sm-plus" data-target="player-give-amt">&#43;</button>
+                </div>
+              </div>
+              <div class="trade-arrow">&#8646;</div>
+              <div class="trade-side">
+                <label>Receive</label>
+                <select id="player-receive-res" class="res-select">
+                  <option value="brick">&#129521; Brick</option>
+                  <option value="lumber">🪵 Lumber</option>
+                  <option value="ore">🪨 Ore</option>
+                  <option value="grain">🌾 Grain</option>
+                  <option value="wool">🐑 Wool</option>
+                </select>
+                <div class="count-control">
+                  <button class="btn-sm-minus" data-target="player-receive-amt">&#8722;</button>
+                  <span id="player-receive-amt" class="trade-amt">1</span>
+                  <button class="btn-sm-plus" data-target="player-receive-amt">&#43;</button>
+                </div>
+              </div>
+            </div>
+            <button id="player-trade-btn" class="btn-primary">Confirm Trade</button>
+          </div>
+
+          <!-- Harbors -->
+          <div id="tab-harbors" class="tab-content" hidden>
+            <p class="harbor-hint">Select the harbors you have access to. These affect your bank trade ratios.</p>
+            <div class="harbor-list">
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-threeToOne" data-harbor="threeToOne" />
+                <span class="harbor-label">3:1 Generic Harbor</span>
+              </label>
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-brick" data-harbor="brick" />
+                <span class="harbor-label">2:1 Brick Harbor</span>
+              </label>
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-lumber" data-harbor="lumber" />
+                <span class="harbor-label">2:1 Lumber Harbor</span>
+              </label>
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-ore" data-harbor="ore" />
+                <span class="harbor-label">2:1 Ore Harbor</span>
+              </label>
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-grain" data-harbor="grain" />
+                <span class="harbor-label">2:1 Grain Harbor</span>
+              </label>
+              <label class="harbor-item">
+                <input type="checkbox" id="harbor-wool" data-harbor="wool" />
+                <span class="harbor-label">2:1 Wool Harbor</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DEV CARDS ── -->
+      <section class="panel" id="dev-panel">
+        <div class="panel-header" data-toggle="dev-body">
+          <span class="panel-title">Development Cards</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="dev-body">
+          <div id="dev-cards-list">
+            <!-- Knight -->
+            <div class="dev-card-wrap">
+              <div class="dev-card-row" id="dev-row-knight">
+                <div class="dev-card-info">
+                  <span class="dev-card-icon">&#9876;</span>
+                  <span class="dev-card-name">Knight</span>
+                  <button class="btn-info" data-info="knight" aria-label="What is Knight?">&#9432;</button>
+                  <span class="dev-card-count" id="dev-count-knight">0</span>
+                </div>
+                <button class="btn-play" data-card="knight">Play (before roll)</button>
+              </div>
+              <div class="dev-info-box" id="info-knight" hidden>Move the robber to any tile &amp; steal 1 resource from an adjacent player. Play <em>before</em> rolling. 3+ played Knights earns <strong>Largest Army</strong> (+2 VP).</div>
+            </div>
+            <!-- Road Building -->
+            <div class="dev-card-wrap">
+              <div class="dev-card-row" id="dev-row-roadBuilding">
+                <div class="dev-card-info">
+                  <span class="dev-card-icon">&#128739;</span>
+                  <span class="dev-card-name">Road Building</span>
+                  <button class="btn-info" data-info="roadBuilding" aria-label="What is Road Building?">&#9432;</button>
+                  <span class="dev-card-count" id="dev-count-roadBuilding">0</span>
+                </div>
+                <button class="btn-play" data-card="roadBuilding">Play</button>
+              </div>
+              <div class="dev-info-box" id="info-roadBuilding" hidden>Place 2 free roads anywhere on the board immediately. Can help claim <strong>Longest Road</strong> (+2 VP, requires 5+ consecutive roads).</div>
+            </div>
+            <!-- Year of Plenty -->
+            <div class="dev-card-wrap">
+              <div class="dev-card-row" id="dev-row-yearOfPlenty">
+                <div class="dev-card-info">
+                  <span class="dev-card-icon">&#127381;</span>
+                  <span class="dev-card-name">Year of Plenty</span>
+                  <button class="btn-info" data-info="yearOfPlenty" aria-label="What is Year of Plenty?">&#9432;</button>
+                  <span class="dev-card-count" id="dev-count-yearOfPlenty">0</span>
+                </div>
+                <button class="btn-play" data-card="yearOfPlenty">Play</button>
+              </div>
+              <div class="dev-info-box" id="info-yearOfPlenty" hidden>Take any 2 resources of your choice directly from the bank. Can be the same or different types.</div>
+            </div>
+            <!-- Monopoly -->
+            <div class="dev-card-wrap">
+              <div class="dev-card-row" id="dev-row-monopoly">
+                <div class="dev-card-info">
+                  <span class="dev-card-icon">&#129297;</span>
+                  <span class="dev-card-name">Monopoly</span>
+                  <button class="btn-info" data-info="monopoly" aria-label="What is Monopoly?">&#9432;</button>
+                  <span class="dev-card-count" id="dev-count-monopoly">0</span>
+                </div>
+                <button class="btn-play" data-card="monopoly">Play</button>
+              </div>
+              <div class="dev-info-box" id="info-monopoly" hidden>Declare 1 resource type. <strong>Every other player</strong> must give you all cards of that type from their hand.</div>
+            </div>
+            <!-- Victory Point -->
+            <div class="dev-card-wrap">
+              <div class="dev-card-row" id="dev-row-victoryPoint">
+                <div class="dev-card-info">
+                  <span class="dev-card-icon">&#11088;</span>
+                  <span class="dev-card-name">Victory Point</span>
+                  <button class="btn-info" data-info="victoryPoint" aria-label="What is Victory Point?">&#9432;</button>
+                  <span class="dev-card-count" id="dev-count-victoryPoint">0</span>
+                </div>
+                <span class="dev-vp-note">Revealed at end</span>
+              </div>
+              <div class="dev-info-box" id="info-victoryPoint" hidden>Worth <strong>1 VP</strong>. Keep secret — only reveal when you have enough points to win. Not played; it counts automatically here.</div>
+            </div>
+          </div>
+          <div id="knights-tracker">
+            <span>&#9876; Knights Played: </span>
+            <span id="knights-played-count">0</span>
+          </div>
+          <div id="deck-remaining-row">&#127183; <span id="deck-remaining">25 / 25 cards left in deck</span></div>
+          <div id="dev-turn-warning" hidden>&#9888;&#65039; One dev card already played this turn</div>
+        </div>
+      </section>
+
+      <!-- ── VICTORY POINTS ── -->
+      <section class="panel" id="vp-panel">
+        <div class="panel-header" data-toggle="vp-body">
+          <span class="panel-title">Victory Points</span>
+          <span class="chevron">&#9660;</span>
+        </div>
+        <div class="panel-body" id="vp-body">
+          <div class="vp-row">
+            <span class="vp-label">&#127968; Settlements <span class="vp-sub">(1 VP)</span></span>
+            <div class="count-control">
+              <button class="btn-sm-minus" data-vp="settlements">&#8722;</button>
+              <span id="vp-settlements" class="vp-count">0</span>
+              <button class="btn-sm-plus" data-vp="settlements">&#43;</button>
+            </div>
+          </div>
+          <div class="vp-row">
+            <span class="vp-label">&#127970; Cities <span class="vp-sub">(2 VP)</span></span>
+            <div class="count-control">
+              <button class="btn-sm-minus" data-vp="cities">&#8722;</button>
+              <span id="vp-cities" class="vp-count">0</span>
+              <button class="btn-sm-plus" data-vp="cities">&#43;</button>
+            </div>
+          </div>
+          <div class="vp-row">
+            <span class="vp-label">&#11088; VP Dev Cards <span class="vp-sub">(1 VP)</span></span>
+            <span id="vp-devcards" class="vp-count readonly">0</span>
+          </div>
+          <div class="vp-row">
+            <span class="vp-label">&#128739; Roads Built</span>
+            <div class="count-control">
+              <button class="btn-sm-minus" data-vp="roadsBuilt">&#8722;</button>
+              <span id="vp-roads-built" class="vp-count">0</span>
+              <button class="btn-sm-plus" data-vp="roadsBuilt">&#43;</button>
+            </div>
+          </div>
+          <div class="badge-row">
+            <button id="toggle-largest-army" class="badge-toggle">&#9876;&#9876;&#9876; Largest Army (+2 VP)</button>
+            <button id="toggle-longest-road" class="badge-toggle">&#128739;&#128739;&#128739;&#128739;&#128739; Longest Road (+2 VP)</button>
+          </div>
+          <div id="vp-total-display">Total: <span id="vp-total">0</span> VP</div>
+        </div>
+      </section>
+
+    </main><!-- /main-content -->
+  </div><!-- /game-screen -->
+
+  <!-- ═══════════════════════════════════════════
+       MODALS
+  ════════════════════════════════════════════ -->
+
+  <!-- Generic Confirm Modal -->
+  <div id="confirm-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3 id="confirm-title">Are you sure?</h3>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button id="confirm-no-btn" class="btn-secondary">Cancel</button>
+        <button id="confirm-yes-btn" class="btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Year of Plenty Modal -->
+  <div id="yop-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3>&#127381; Year of Plenty</h3>
+      <p>Choose 2 resources to take from the bank:</p>
+      <div class="yop-selectors">
+        <div class="yop-pick">
+          <label>First resource:</label>
+          <select id="yop-res1" class="res-select">
+            <option value="brick">&#129521; Brick</option>
+            <option value="lumber">🪵 Lumber</option>
+            <option value="ore">🪨 Ore</option>
+            <option value="grain">🌾 Grain</option>
+            <option value="wool">🐑 Wool</option>
+          </select>
+        </div>
+        <div class="yop-pick">
+          <label>Second resource:</label>
+          <select id="yop-res2" class="res-select">
+            <option value="brick">&#129521; Brick</option>
+            <option value="lumber">🪵 Lumber</option>
+            <option value="ore">🪨 Ore</option>
+            <option value="grain">🌾 Grain</option>
+            <option value="wool">🐑 Wool</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="yop-cancel-btn" class="btn-secondary">Cancel</button>
+        <button id="yop-confirm-btn" class="btn-primary">Take Resources</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monopoly Modal -->
+  <div id="monopoly-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3>&#129297; Monopoly</h3>
+      <p>Declare a resource. All other players give you all of that type.</p>
+      <div class="mono-field">
+        <label>Resource:</label>
+        <select id="mono-resource" class="res-select">
+          <option value="brick">&#129521; Brick</option>
+          <option value="lumber">🪵 Lumber</option>
+          <option value="ore">🪨 Ore</option>
+          <option value="grain">🌾 Grain</option>
+          <option value="wool">🐑 Wool</option>
+        </select>
+      </div>
+      <div class="mono-field">
+        <label>How many did you collect total?</label>
+        <div class="count-control large">
+          <button id="mono-minus" class="btn-sm-minus">&#8722;</button>
+          <span id="mono-amount" class="trade-amt large">0</span>
+          <button id="mono-plus" class="btn-sm-plus">&#43;</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="mono-cancel-btn" class="btn-secondary">Cancel</button>
+        <button id="mono-confirm-btn" class="btn-primary">Collect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discard Modal -->
+  <div id="discard-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3>&#128165; Discard Cards</h3>
+      <p>You have too many cards! Discard <strong id="discard-target">0</strong> cards.</p>
+      <div id="discard-resources">
+        <div class="discard-row" data-resource="brick">
+          <span class="res-icon">&#129521;</span>
+          <span class="res-name">Brick</span>
+          <span class="discard-avail" id="discard-avail-brick">(0)</span>
+          <button class="btn-sm-minus discard-minus" data-resource="brick">&#8722;</button>
+          <span class="discard-count" id="discard-count-brick">0</span>
+          <button class="btn-sm-plus discard-plus" data-resource="brick">&#43;</button>
+        </div>
+        <div class="discard-row" data-resource="lumber">
+          <span class="res-icon">🪵</span>
+          <span class="res-name">Lumber</span>
+          <span class="discard-avail" id="discard-avail-lumber">(0)</span>
+          <button class="btn-sm-minus discard-minus" data-resource="lumber">&#8722;</button>
+          <span class="discard-count" id="discard-count-lumber">0</span>
+          <button class="btn-sm-plus discard-plus" data-resource="lumber">&#43;</button>
+        </div>
+        <div class="discard-row" data-resource="ore">
+          <span class="res-icon">🪨</span>
+          <span class="res-name">Ore</span>
+          <span class="discard-avail" id="discard-avail-ore">(0)</span>
+          <button class="btn-sm-minus discard-minus" data-resource="ore">&#8722;</button>
+          <span class="discard-count" id="discard-count-ore">0</span>
+          <button class="btn-sm-plus discard-plus" data-resource="ore">&#43;</button>
+        </div>
+        <div class="discard-row" data-resource="grain">
+          <span class="res-icon">🌾</span>
+          <span class="res-name">Grain</span>
+          <span class="discard-avail" id="discard-avail-grain">(0)</span>
+          <button class="btn-sm-minus discard-minus" data-resource="grain">&#8722;</button>
+          <span class="discard-count" id="discard-count-grain">0</span>
+          <button class="btn-sm-plus discard-plus" data-resource="grain">&#43;</button>
+        </div>
+        <div class="discard-row" data-resource="wool">
+          <span class="res-icon">🐑</span>
+          <span class="res-name">Wool</span>
+          <span class="discard-avail" id="discard-avail-wool">(0)</span>
+          <button class="btn-sm-minus discard-minus" data-resource="wool">&#8722;</button>
+          <span class="discard-count" id="discard-count-wool">0</span>
+          <button class="btn-sm-plus discard-plus" data-resource="wool">&#43;</button>
+        </div>
+      </div>
+      <div id="discard-progress">Selected: <span id="discard-selected">0</span> / <span id="discard-needed">0</span></div>
+      <button id="discard-confirm-btn" class="btn-danger" disabled>Discard</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3>&#9881; Settings</h3>
+      <div class="settings-info">
+        <p id="settings-player-info"></p>
+      </div>
+      <div class="modal-actions column">
+        <button id="settings-close-btn" class="btn-secondary">Close</button>
+        <button id="reset-game-btn" class="btn-danger">&#128465; Reset / New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
