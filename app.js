@@ -167,8 +167,9 @@ function render() {
 
 function renderResources() {
   const total = getTotalCards();
-  document.getElementById('total-cards-badge').textContent =
-    total === 1 ? '1 card' : `${total} cards`;
+  const badge = document.getElementById('total-cards-badge');
+  badge.textContent = total === 1 ? '1 card' : `${total} cards`;
+  badge.classList.toggle('cards-warning', total >= 8);
 
   for (const res of RESOURCES) {
     const countEl = document.getElementById(`count-${res}`);
@@ -191,7 +192,7 @@ function renderDevCards() {
 
     const playBtn = row ? row.querySelector('.btn-play') : null;
     if (playBtn) {
-      const boughtThisTurn = state.newDevCardsThisTurn[type] > 0;
+      const boughtThisTurn = type !== 'knight' && state.newDevCardsThisTurn[type] > 0;
       const alreadyPlayedOne = state.devCardPlayedThisTurn;
       playBtn.disabled = count === 0 || boughtThisTurn || alreadyPlayedOne;
     }
@@ -221,6 +222,7 @@ function renderVP() {
   document.getElementById('vp-cities').textContent = state.vp.cities;
   document.getElementById('vp-devcards').textContent = state.devCards.victoryPoint;
   document.getElementById('vp-roads-built').textContent = state.vp.roadsBuilt;
+  checkWinCondition();
 }
 
 function renderDice() {
@@ -465,7 +467,7 @@ function executePlayerTrade() {
 function playDevCard(type) {
   if (state.devCards[type] <= 0) return;
 
-  if (state.newDevCardsThisTurn[type] > 0) {
+  if (type !== 'knight' && state.newDevCardsThisTurn[type] > 0) {
     showToast('⚠️ Cannot play a card you bought this turn');
     return;
   }
@@ -544,6 +546,33 @@ function confirmMonopoly() {
   showToast(`💰 Collected ${monoAmount} ${RES_NAMES[res]} via Monopoly`);
 }
 
+// ── I0. STEAL ────────────────────────────────────────────────
+function confirmSteal() {
+  if (getTotalCards() === 0) {
+    showToast('👑 Nothing to steal — your hand is empty!');
+    return;
+  }
+  document.getElementById('confirm-title').textContent = 'Robber Stealing From You?';
+  document.getElementById('confirm-message').textContent = 'A random card will be removed from your hand.';
+  pendingBuyAction = '__steal__';
+  showModal('confirm-modal');
+}
+
+function stealRandomCard() {
+  const pool = [];
+  for (const res of RESOURCES) {
+    for (let i = 0; i < state.resources[res]; i++) pool.push(res);
+  }
+  const stolen = pool[Math.floor(Math.random() * pool.length)];
+  state.resources[stolen] = Math.max(0, state.resources[stolen] - 1);
+  saveState();
+  render();
+
+  const display = document.getElementById('steal-result-display');
+  display.textContent = `${RES_ICONS[stolen]} ${RES_NAMES[stolen]}`;
+  showModal('steal-modal');
+}
+
 // ── I. DISCARD ───────────────────────────────────────────────
 let discardSelected = { brick: 0, lumber: 0, ore: 0, grain: 0, wool: 0 };
 
@@ -593,6 +622,36 @@ function confirmDiscard() {
   render();
   hideModal('discard-modal');
   showToast(`🗑️ Cards discarded. ${getTotalCards()} cards remaining.`);
+}
+
+// ── I1. WIN CONDITION ────────────────────────────────────────
+function checkWinCondition() {
+  if (getTotalVP() < 10) return;
+  if (!document.getElementById('win-modal').hidden) return;
+  launchConfetti();
+  document.getElementById('win-vp-display').textContent = `${getTotalVP()} VP`;
+  showModal('win-modal');
+}
+
+function launchConfetti() {
+  const colors = ['#C8960A', '#E8B820', '#D32F2F', '#1565C0', '#2E7D32', '#E65100', '#F0E6D0'];
+  const container = document.body;
+
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      animation-delay: ${Math.random() * 1.5}s;
+      animation-duration: ${2 + Math.random() * 2}s;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+    `;
+    container.appendChild(piece);
+    piece.addEventListener('animationend', () => piece.remove());
+  }
 }
 
 // ── J. VP ────────────────────────────────────────────────────
@@ -718,6 +777,8 @@ function startGame() {
   state.playerName  = name;
   state.playerColor = selectedColor.dataset.color;
   state.gameStarted = true;
+  state.vp.settlements = 2;
+  state.vp.roadsBuilt  = 2;
   saveState();
   showGameScreen();
 }
@@ -779,6 +840,8 @@ function attachEventListeners() {
   // ── Dice
   document.getElementById('roll-dice-btn').addEventListener('click', rollDice);
   document.getElementById('robber-btn').addEventListener('click', manualRobberCheck);
+  document.getElementById('steal-btn').addEventListener('click', confirmSteal);
+  document.getElementById('steal-ok-btn').addEventListener('click', () => hideModal('steal-modal'));
 
   // ── Buy buttons
   document.querySelectorAll('.buy-btn').forEach(btn => {
@@ -788,7 +851,10 @@ function attachEventListeners() {
   // ── Confirm modal
   document.getElementById('confirm-yes-btn').addEventListener('click', () => {
     hideModal('confirm-modal');
-    if (pendingBuyAction) {
+    if (pendingBuyAction === '__steal__') {
+      pendingBuyAction = null;
+      stealRandomCard();
+    } else if (pendingBuyAction) {
       executeBuy(pendingBuyAction);
       pendingBuyAction = null;
     }
@@ -914,6 +980,9 @@ function attachEventListeners() {
 
   document.getElementById('toggle-largest-army').addEventListener('click', () => toggleBadge('largestArmy'));
   document.getElementById('toggle-longest-road').addEventListener('click', () => toggleBadge('longestRoad'));
+
+  // ── Win modal
+  document.getElementById('win-ok-btn').addEventListener('click', () => hideModal('win-modal'));
 
   // ── Settings
   document.getElementById('settings-close-btn').addEventListener('click', () => hideModal('settings-modal'));

@@ -4,10 +4,17 @@
 :root {
   /* Resources */
   --brick:  #8B3A1A;
-  --lumber: #2D6A2D;
+  --lumber: #6B4020;
   --ore:    #4A6A80;
   --grain:  #B89A00;
-  --wool:   #7A7A5A;
+  --wool:   #2D7A3A;
+
+  /* Resource text — lightened for readability on dark bg */
+  --brick-text:  #D4714A;
+  --lumber-text: #B07840;
+  --ore-text:    #A8A8B0;
+  --grain-text:  #D4B030;
+  --wool-text:   #60C070;
 
   /* Player colors */
   --color-red:    #D32F2F;
@@ -437,6 +444,13 @@ label {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-2);
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+
+.count-badge.cards-warning {
+  background: #3A0E08;
+  color: #FF8070;
+  border-color: #7A1A10;
 }
 
 .chevron {
@@ -482,6 +496,12 @@ label {
 .resource-row[data-resource="ore"]    { border-left-color: var(--ore); }
 .resource-row[data-resource="grain"]  { border-left-color: var(--grain); }
 .resource-row[data-resource="wool"]   { border-left-color: var(--wool); }
+
+.resource-row[data-resource="brick"]  .res-count { color: var(--brick-text); }
+.resource-row[data-resource="lumber"] .res-count { color: var(--lumber-text); }
+.resource-row[data-resource="ore"]    .res-count { color: var(--ore-text); }
+.resource-row[data-resource="grain"]  .res-count { color: var(--grain-text); }
+.resource-row[data-resource="wool"]   .res-count { color: var(--wool-text); }
 
 .res-icon {
   font-size: 1.2rem;
@@ -660,6 +680,44 @@ label {
 #dice-actions .btn-primary,
 #dice-actions .btn-danger {
   flex: 1;
+}
+
+.btn-steal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--touch);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  letter-spacing: 0.02em;
+}
+
+.btn-steal:active {
+  background: var(--surface-3);
+  color: var(--text);
+  border-color: var(--red-alert);
+}
+
+#steal-result-display {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--red-alert);
+  padding: var(--gap-sm) 0;
+}
+
+.steal-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 /* ═══════════════════════════════════════════
@@ -1264,6 +1322,60 @@ label {
 .settings-info p {
   font-size: 0.9rem;
   color: var(--text-muted);
+}
+
+/* ═══════════════════════════════════════════
+   WIN MODAL
+════════════════════════════════════════════ */
+.win-sheet {
+  text-align: center;
+  align-items: center;
+  border-color: var(--gold);
+  box-shadow: 0 0 40px rgba(200, 150, 10, 0.4);
+}
+
+#win-trophy {
+  font-size: 4rem;
+  animation: trophy-bounce 0.6s ease-out;
+}
+
+@keyframes trophy-bounce {
+  0%   { transform: scale(0.3); opacity: 0; }
+  60%  { transform: scale(1.2); }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+.win-title {
+  font-size: 2rem !important;
+  color: var(--gold-light) !important;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.win-subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem !important;
+}
+
+#win-vp-display {
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1;
+}
+
+/* Confetti */
+.confetti-piece {
+  position: fixed;
+  top: -12px;
+  z-index: 9999;
+  pointer-events: none;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  0%   { transform: translateY(0)    rotate(0deg);   opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
 }
 
 /* ═══════════════════════════════════════════

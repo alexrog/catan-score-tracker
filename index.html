@@ -118,6 +118,7 @@
             <button id="roll-dice-btn" class="btn-primary">&#127922; Roll Dice</button>
             <button id="robber-btn" class="btn-danger">&#128165; Robber</button>
           </div>
+          <button id="steal-btn" class="btn-steal">&#128081; Steal From Me</button>
         </div>
       </section>
 
@@ -538,6 +539,28 @@
         <button id="settings-close-btn" class="btn-secondary">Close</button>
         <button id="reset-game-btn" class="btn-danger">&#128465; Reset / New Game</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Win Modal -->
+  <div id="win-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet win-sheet">
+      <div id="win-trophy">&#127942;</div>
+      <h3 class="win-title">You Win!</h3>
+      <p class="win-subtitle">10 Victory Points — Catan is yours!</p>
+      <div id="win-vp-display"></div>
+      <button id="win-ok-btn" class="btn-primary">&#127881; Celebrate!</button>
+    </div>
+  </div>
+
+  <!-- Steal Modal -->
+  <div id="steal-modal" class="modal-overlay" hidden>
+    <div class="modal-sheet">
+      <h3>&#128081; Robber Stole a Card!</h3>
+      <p>A card was randomly taken from your hand:</p>
+      <div id="steal-result-display"></div>
+      <p class="steal-hint">Tell the other player to add this card to their hand.</p>
+      <button id="steal-ok-btn" class="btn-primary">OK</button>
     </div>
   </div>
 
